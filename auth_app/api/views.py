@@ -43,11 +43,8 @@ class LoginView(APIView):
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-
-        user = authenticate(
-            request=request,
-            email=serializer.validated_data['email'],
-            password=serializer.validated_data['password'],
+        user = self._authenticate_user(
+            request, serializer.validated_data
         )
 
         if user is None:
@@ -56,8 +53,19 @@ class LoginView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        token, _ = Token.objects.get_or_create(user=user)
+        return self._create_token_response(user)
 
+    @staticmethod
+    def _authenticate_user(request, credentials):
+        return authenticate(
+            request=request,
+            email=credentials['email'],
+            password=credentials['password'],
+        )
+
+    @staticmethod
+    def _create_token_response(user):
+        token, _ = Token.objects.get_or_create(user=user)
         data = {
             'token': token.key,
             'fullname': user.fullname,

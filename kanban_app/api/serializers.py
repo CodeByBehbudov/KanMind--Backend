@@ -219,11 +219,18 @@ class TaskUpdateSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         board = self.instance.board
 
+        self._validate_board(board)
+        self._validate_assignees(attrs, board)
+        return attrs
+
+    def _validate_board(self, board):
         if str(self.initial_data.get('board', board.id)) != str(board.id):
             raise serializers.ValidationError({
                 'board': 'The board cannot be changed.'
             })
 
+    @staticmethod
+    def _validate_assignees(attrs, board):
         for role in ('assignee', 'reviewer'):
             user = attrs.get(role)
 
@@ -233,8 +240,6 @@ class TaskUpdateSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({
                     f'{role}_id': 'User must be a board member.'
                 })
-
-        return attrs
 
 
 class CommentSerializer(serializers.ModelSerializer):

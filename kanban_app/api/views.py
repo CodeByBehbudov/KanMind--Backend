@@ -73,18 +73,23 @@ class BoardDetailView(RetrieveUpdateDestroyAPIView):
 
     def get_object(self):
         board = super().get_object()
-        user = self.request.user
+        self._check_board_access(board, self.request.user)
+        return board
 
+    def _check_board_access(self, board, user):
         if board.owner_id == user.id:
-            return board
+            return
 
+        self._check_board_member_access(board, user)
+
+    def _check_board_member_access(self, board, user):
         if self.request.method == 'DELETE':
             raise PermissionDenied(
                 'Only the board owner can delete this board.'
             )
 
         if board.members.filter(id=user.id).exists():
-            return board
+            return
 
         raise PermissionDenied(
             'You do not have access to this board.'
@@ -123,27 +128,25 @@ class TaskCreateView(CreateAPIView):
     permission_classes = [IsAuthenticated]
 
     def create(self, request, *args, **kwargs):
-        board_id = serializers.IntegerField(
-            min_value=1
-        ).run_validation(request.data.get('board'))
-
-        board = get_object_or_404(Board, pk=board_id)
-        user = request.user
-
-        if not board.members.filter(id=user.id).exists():
-            raise PermissionDenied(
-                'You do not have access to this board.'
-            )
+        self._validate_board_access(request)
 
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-
-        task = serializer.save(creator=user)
-
+        task = serializer.save(creator=request.user)
         return Response(
             TaskListSerializer(task).data,
             status=status.HTTP_201_CREATED,
         )
+
+    def _validate_board_access(self, request):
+        board_id = serializers.IntegerField(
+            min_value=1
+        ).run_validation(request.data.get('board'))
+        board = get_object_or_404(Board, pk=board_id)
+        if not board.members.filter(id=request.user.id).exists():
+            raise PermissionDenied(
+                'You do not have access to this board.'
+            )
 
 
 class TaskUpdateView(RetrieveUpdateDestroyAPIView):
@@ -156,25 +159,32 @@ class TaskUpdateView(RetrieveUpdateDestroyAPIView):
 
     def get_object(self):
         task = super().get_object()
-        user = self.request.user
+        self._check_task_access(task, self.request.user)
+        return task
 
+    def _check_task_access(self, task, user):
         if self.request.method == 'DELETE':
-            if (
-                task.creator_id == user.id
-                or task.board.owner_id == user.id
-            ):
-                return task
-
-            raise PermissionDenied(
-                'Only the task creator or board owner '
-                'can delete this task.'
-            )
+            self._check_task_delete_access(task, user)
+            return
 
         if task.board.members.filter(id=user.id).exists():
-            return task
+            return
 
         raise PermissionDenied(
             'You do not have access to this task.'
+        )
+
+    @staticmethod
+    def _check_task_delete_access(task, user):
+        if (
+            task.creator_id == user.id
+            or task.board.owner_id == user.id
+        ):
+            return
+
+        raise PermissionDenied(
+            'Only the task creator or board owner '
+            'can delete this task.'
         )
 
 
@@ -208,19 +218,19 @@ class CommentListCreateView(ListCreateAPIView):
 
     def create(self, request, *args, **kwargs):
         task = self.get_task()
-
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        serializer.save(
-            task=task,
-            author=request.user,
+        serializer = self._create_comment(
+            task, request.data, request.user
         )
-
         return Response(
             serializer.data,
             status=status.HTTP_201_CREATED,
         )
+
+    def _create_comment(self, task, data, author):
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(task=task, author=author)
+        return serializer
 
 
 class CommentDeleteView(DestroyAPIView):

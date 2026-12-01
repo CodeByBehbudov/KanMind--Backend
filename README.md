@@ -25,7 +25,9 @@ tasks, team members and comments.
 
 ## Installation
 
-1. Clone the backend repository.
+1. Clone the backend repository:
+   `git clone https://github.com/CodeByBehbudov/KanMind--Backend.git`
+   `cd KanMind--Backend`
 2. Create a virtual environment:
 
    python -m venv .venv

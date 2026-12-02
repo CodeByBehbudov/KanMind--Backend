@@ -5,6 +5,7 @@ class UserManager(BaseUserManager):
     """Manage users with email authentication."""
 
     def create_user(self, email, password=None, **extra_fields):
+        """Create a user with a normalized email and hashed password."""
         if not email:
             raise ValueError("Email is required.")
 
@@ -15,6 +16,7 @@ class UserManager(BaseUserManager):
         return user
 
     def create_superuser(self, email, password=None, **extra_fields):
+        """Create a superuser with mandatory staff and superuser flags."""
         extra_fields.setdefault("is_staff", True)
         extra_fields.setdefault("is_superuser", True)
 

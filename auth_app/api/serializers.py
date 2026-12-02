@@ -23,6 +23,7 @@ class RegistrationSerializer(serializers.ModelSerializer):
         )
 
     def validate(self, attrs):
+        """Check password confirmation and apply Django password rules."""
         if attrs['password'] != attrs['repeated_password']:
             raise serializers.ValidationError(
                 {'repeated_password': 'Passwords do not match.'}
@@ -37,6 +38,7 @@ class RegistrationSerializer(serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data):
+        """Remove password confirmation and create a user securely."""
         validated_data.pop('repeated_password')
         return User.objects.create_user(**validated_data)
 

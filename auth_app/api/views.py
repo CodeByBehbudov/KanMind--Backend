@@ -21,6 +21,7 @@ class RegistrationView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
+        """Register a user and return an authentication token."""
         serializer = RegistrationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
@@ -41,12 +42,12 @@ class LoginView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
+        """Validate credentials and return a token or a login error."""
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = self._authenticate_user(
             request, serializer.validated_data
         )
-
         if user is None:
             return Response(
                 {'detail': 'Invalid email or password.'},
@@ -57,6 +58,7 @@ class LoginView(APIView):
 
     @staticmethod
     def _authenticate_user(request, credentials):
+        """Authenticate a user using validated email and password."""
         return authenticate(
             request=request,
             email=credentials['email'],
@@ -65,6 +67,7 @@ class LoginView(APIView):
 
     @staticmethod
     def _create_token_response(user):
+        """Return the user's authentication token and profile data."""
         token, _ = Token.objects.get_or_create(user=user)
         data = {
             'token': token.key,
@@ -81,6 +84,7 @@ class EmailCheckView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        """Validate the email query and return the matching user."""
         email = serializers.EmailField().run_validation(
             request.query_params.get('email', '')
         )

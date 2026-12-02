@@ -159,8 +159,8 @@ class TaskCreateSerializer(serializers.ModelSerializer):
         )
 
     def validate(self, attrs):
+        """Ensure assignees and reviewers belong to the selected board."""
         board = attrs['board']
-
         for role in ('assignee', 'reviewer'):
             user = attrs.get(role)
 
@@ -217,13 +217,14 @@ class TaskUpdateSerializer(serializers.ModelSerializer):
         )
 
     def validate(self, attrs):
+        """Prevent board changes and validate assigned users."""
         board = self.instance.board
-
         self._validate_board(board)
         self._validate_assignees(attrs, board)
         return attrs
 
     def _validate_board(self, board):
+        """Reject attempts to move a task to another board."""
         if str(self.initial_data.get('board', board.id)) != str(board.id):
             raise serializers.ValidationError({
                 'board': 'The board cannot be changed.'
@@ -231,6 +232,7 @@ class TaskUpdateSerializer(serializers.ModelSerializer):
 
     @staticmethod
     def _validate_assignees(attrs, board):
+        """Reject assignees and reviewers who are not board members."""
         for role in ('assignee', 'reviewer'):
             user = attrs.get(role)
 
